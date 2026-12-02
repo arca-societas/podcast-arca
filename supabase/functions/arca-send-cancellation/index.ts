@@ -94,7 +94,7 @@ function buildInternalHtml(o: any, reason: string) {
       <strong>Pays :</strong> ${esc(o.pays || "—")} · <strong>Livraison :</strong> ${esc(o.livraison || "—")}<br>
       <strong>Paiement :</strong> ${esc(o.paiement || "—")} ${o.paye ? '<span style="color:#3a8a4a;font-weight:bold;">(payé)</span>' : '<span style="color:#8a5a10;font-weight:bold;">(non payé)</span>'}
     </p>
-    ${reason ? `<p style="margin:0 0 14px;padding:10px 14px;background:#faf8f5;border-left:3px solid #c8a060;font:13px/1.5 Arial;color:#555;"><strong style="color:#2d3461;">Motif :</strong> ${esc(reason)}</p>` : ""}
+    ${reason ? `<p style="margin:0 0 14px;padding:10px 14px;background:#faf8f5;font:13px/1.5 Arial;color:#555;"><strong style="color:#2d3461;">Motif :</strong> ${esc(reason)}</p>` : ""}
     <table width="100%" style="border-top:1px solid #eee;border-bottom:1px solid #eee;margin:12px 0;">${itemsRows}</table>
     <p style="margin:10px 0 0;font:bold 14px Arial;color:#2d3461;text-align:right;">Total : ${o.total_eur || "—"} €</p>
     ${o.paye ? `<p style="margin:14px 0 0;padding:10px;background:#fff8e1;font:13px Arial;color:#8a5a10;border-radius:4px;">⚠ La commande était <strong>payée</strong>. Pense au remboursement.</p>` : ""}
@@ -121,7 +121,7 @@ ${o.paye ? "\n⚠ La commande était payée. Pense au remboursement." : ""}`;
 function buildHtml(o: any, reason: string) {
   const reasonBlock = reason ? `
   <tr><td style="padding:0 40px 18px;">
-    <table width="100%" cellpadding="0" cellspacing="0" style="background:#faf8f5;border-left:3px solid #c8a060;border-radius:0 4px 4px 0;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="background:#faf8f5;border-radius:4px;">
       <tr><td style="padding:14px 18px;font:14px/1.6 Georgia;color:#555;">
         <strong style="color:#2d3461;">Motif&nbsp;:</strong> ${esc(reason)}
       </td></tr>

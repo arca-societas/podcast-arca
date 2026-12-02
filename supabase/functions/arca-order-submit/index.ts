@@ -787,7 +787,7 @@ function buildClientEmailHtml(d: any, mrLabel: any, payLinks: any) {
           <td style="padding:8px 0;font:bold 18px Georgia;color:#2d3461;text-align:right;">${esc(total)} €</td></tr>
     </table>
     ${d["is-company"] === "1" ? `
-    <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:18px;background:#faf8f3;border-left:3px solid #c8a060;border-radius:0 4px 4px 0;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:18px;background:#faf8f3;border-radius:4px;">
       <tr><td style="padding:14px 18px;">
         <p style="margin:0 0 4px;font:10px Arial;letter-spacing:2px;text-transform:uppercase;color:#c8a060;font-weight:bold;">🏢 Facturation société</p>
         <p style="margin:0 0 3px;font:14px Georgia;color:#2d3461;"><strong>${esc(d["company-name"] || "")}</strong></p>
@@ -804,7 +804,7 @@ function buildClientEmailHtml(d: any, mrLabel: any, payLinks: any) {
   </td></tr>
 ${isSubscriptionPeriod ? `
   <tr><td style="padding:0 36px 28px;">
-    <table width="100%" cellpadding="0" cellspacing="0" style="background:#fffbf2;border-left:4px solid #c8a060;border-radius:0 4px 4px 0;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="background:#fffbf2;border-radius:4px;">
       <tr><td style="padding:18px 22px;">
         <p style="margin:0 0 8px;font:bold 12px Arial;letter-spacing:1.5px;text-transform:uppercase;color:#c8a060;">📅 Expédition mi-juin</p>
         <p style="margin:0;font:14px/1.6 Georgia;color:#444;">

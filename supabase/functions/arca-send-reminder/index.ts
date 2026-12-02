@@ -186,7 +186,7 @@ function buildReminderHtml(d: any) {
       </td></tr>
       <tr><td style="padding:24px 32px 0">
         <div style="font:11px Arial;letter-spacing:2px;text-transform:uppercase;color:#777;margin-bottom:8px">Livraison</div>
-        <div style="background:#faf8f5;border-left:3px solid #c8a060;padding:14px 18px;font:14px/1.6 Georgia;color:#2d3461">
+        <div style="background:#faf8f5;padding:14px 18px;font:14px/1.6 Georgia;color:#2d3461">
           <strong>${esc(d.nomComplet)}</strong><br>
           <span style="color:#444;white-space:pre-line">${esc(d.adresse)}</span>${d.pays ? '<br><span style="color:#444">' + esc(d.pays) + "</span>" : ""}
           ${d.telephone ? '<div style="margin-top:6px;font-size:13px;color:#666">Tél : ' + esc(d.telephone) + "</div>" : ""}

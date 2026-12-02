@@ -53,7 +53,7 @@
     .term-name { font: bold 1.15em/1 Arial; color: var(--navy); letter-spacing: 1px; text-transform: uppercase; flex: 1; }
     .term-print { background: var(--gold); border: none; border-radius: 4px; cursor: pointer; color: #fff; font: bold .68em/1 Arial; letter-spacing: .5px; padding: 4px 8px; transition: opacity .15s; flex-shrink: 0; white-space: nowrap; }
     .term-print:hover { opacity: .8; }
-    .term-entry { margin-bottom: 14px; padding-left: 16px; border-left: 2px solid var(--border); }
+    .term-entry { margin-bottom: 14px; }
     .term-source { font: italic .78em/1 Arial; color: var(--gold); margin-bottom: 6px; }
     .term-text { font: .93em/1.65 Georgia; color: #2a2a2a; text-align: justify; }
     .term-text .tp, .ve-txt .tp { margin: 0 0 .75em; text-align: justify; }
@@ -85,8 +85,7 @@
     /* ── Expansion inline des renvois ── */
     .voir-expansion {
       margin: 10px 0 6px 0;
-      border-left: 3px solid var(--gold);
-      border-radius: 0 8px 8px 0;
+      border-radius: 8px;
       background: rgba(200,160,96,.08);
       padding: 12px 16px 14px;
       animation: ve-slide .18s ease;
@@ -102,9 +101,9 @@
     .ve-goto:hover { color: var(--navy); }
     .ve-close { background: none; border: none; color: var(--muted); font-size: 1.1em; cursor: pointer; padding: 0; transition: color .2s; }
     .ve-close:hover { color: var(--navy); }
-    .ve-entry { margin-bottom: 8px; padding: 8px 10px 8px 12px; border-left: 2px solid var(--border); border-radius: 0 4px 4px 0; }
+    .ve-entry { margin-bottom: 8px; padding: 8px 10px; border-radius: 4px; }
     .ve-entry:last-child { margin-bottom: 0; }
-    .ve-entry.ve-hl { border-left-color: var(--gold); background: rgba(200,160,96,.12); }
+    .ve-entry.ve-hl { background: rgba(200,160,96,.12); }
     .ve-num { font: bold .7em/1 Arial; color: var(--muted); display: block; margin-bottom: 3px; }
     .ve-src { font: italic .7em/1 Arial; color: var(--gold); display: block; margin-bottom: 5px; }
     .ve-txt { font: .85em/1.6 Georgia; color: #2a2a2a; }
@@ -144,11 +143,11 @@
 <!-- Page d'accueil / introduction -->
 <div id="pa-intro" style="display:none">
   <div style="max-width:880px;margin:0 auto;padding:48px 24px;">
-    <div style="background:var(--white);border-radius:12px;padding:40px 48px;box-shadow:0 2px 12px rgba(45,52,97,.08);border-left:4px solid var(--gold);">
+    <div style="background:var(--white);border-radius:12px;padding:40px 48px;box-shadow:0 2px 12px rgba(45,52,97,.08);">
       <p style="font:.93em/1.75 Georgia;color:#2a2a2a;margin-bottom:24px;">
         Les chercheurs savent combien il est difficile de se frayer un chemin dans le labyrinthe des termes hermétiques. Ce glossaire est né des recommandations de Louis Cattiaux (<em>Florilège</em>, lettres 176 et 311) :
       </p>
-      <blockquote style="border-left:2px solid var(--gold);padding-left:24px;margin:0 0 20px;">
+      <blockquote style="padding-left:24px;margin:0 0 20px;">
         <p style="font:italic .92em/1.75 Georgia;color:#3a3a3a;margin-bottom:16px;">
           À propos de votre quête, je me permets amicalement de vous conseiller de prendre des notes dans toutes vos lectures et de les confronter afin que la lumière se fasse en vous du dedans et non pas du dehors comme vous me le demandez. Si vous avez soif de la Sagesse et si vous avez foi dans le Seigneur qui en est le maître, le chemin sera aplani sous vos pieds au fur et à mesure de votre avance. Son parfum est inoubliable et les fiançailles sont exquises.
         </p>
@@ -569,7 +568,7 @@
     var css = [
       'body{font-family:Georgia,serif;max-width:580px;margin:48px auto;padding:0 24px;color:#222}',
       'h1{font:bold 1.15em/1 Arial;color:#1a2744;letter-spacing:2px;text-transform:uppercase;border-bottom:2px solid #c8a060;padding-bottom:8px;margin-bottom:18px}',
-      '.entry{margin-bottom:14px;padding-left:14px;border-left:2px solid #ddd}',
+      '.entry{margin-bottom:14px}',
       '.num{font:bold .72em/1 Arial;color:#999;margin-right:4px}',
       '.src{font:italic .72em/1.5 Georgia;color:#c8a060;margin-bottom:4px}',
       '.txt{font:.9em/1.65 Georgia}',
@@ -579,7 +578,7 @@
       '.voir{margin-top:14px;font:.78em/1.5 Arial;color:#777}',
       'hr{border:none;border-top:1px solid #ddd;margin:22px 0}',
       '.exp-head{font:.68em/1 Arial;letter-spacing:1px;text-transform:uppercase;color:#aaa;margin-bottom:12px}',
-      '.exp{margin-bottom:12px;padding:8px 12px;border-left:3px solid #c8a060;background:rgba(200,160,96,.07)}',
+      '.exp{margin-bottom:12px;padding:8px 12px;background:rgba(200,160,96,.07)}',
       '.exp-title{font:bold .78em/1 Arial;color:#1a2744;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:5px}',
       '.exp-src{font:italic .72em/1.5 Georgia;color:#c8a060;margin-bottom:4px}',
       '.exp-txt{font:.85em/1.6 Georgia}',
@@ -698,12 +697,10 @@
 
       // Flash doré uniquement sur l'entrée ciblée (ou la carte entière)
       if (el) {
-        el.style.transition = 'background .4s, border-left-color .4s';
+        el.style.transition = 'background .4s';
         el.style.background = 'rgba(200,160,96,.25)';
-        el.style.borderLeftColor = 'var(--gold)';
         setTimeout(function(){
           el.style.background = '';
-          el.style.borderLeftColor = '';
         }, 2500);
       } else if (termEl) {
         termEl.style.transition = 'background .4s';
