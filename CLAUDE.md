@@ -2,9 +2,9 @@
 
 Site **admin + ressources** pour le projet podcast "Arca". Sert d'admin central pour plusieurs sous-projets (épisodes, glossaire, dictionnaire, documentation, citations du jour).
 
-**GitHub** : `gregoire-jpg/podcast-arca` (public)
+**GitHub** : `arca-societas/podcast-arca` (public)
 **Site public WordPress** : https://arca-revue.com (séparé, pas dans ce repo)
-**Admin Netlify** : https://gregoire-jpg.github.io/podcast-arca/admin/
+**Admin Netlify** : https://arca-societas.github.io/podcast-arca/admin/
 
 ## Stack technique
 
