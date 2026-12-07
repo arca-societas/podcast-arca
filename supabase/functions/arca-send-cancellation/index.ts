@@ -6,6 +6,7 @@ import { json, preflight } from "../_shared/cors.ts";
 import { requireAdmin } from "../_shared/auth.ts";
 import { arcaEnv } from "../_shared/env.ts";
 import { supaEnv } from "../_shared/supa.ts";
+import { envoyerParMailer, mailerConfigure } from "../_shared/arca-mail.ts";
 
 function esc(s: any) {
   return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -20,10 +21,9 @@ Deno.serve(async (req) => {
   if (unauth) return unauth;
 
   const { url: SUPABASE_URL, key: SUPABASE_KEY } = supaEnv();
-  const BREVO_KEY = arcaEnv("BREVO_API_KEY");
   const FROM_EMAIL = arcaEnv("ORDER_EMAIL_FROM");
   if (!SUPABASE_URL || !SUPABASE_KEY) return json(500, { error: "SUPABASE_* env vars manquantes" });
-  if (!BREVO_KEY || !FROM_EMAIL) return json(500, { error: "BREVO_API_KEY ou ORDER_EMAIL_FROM manquant" });
+  if (!mailerConfigure() || !FROM_EMAIL) return json(500, { error: "MAILER_ENVOI_CLE ou ORDER_EMAIL_FROM manquant" });
 
   let body: any;
   try { body = await req.json(); } catch { return json(400, { error: "Invalid JSON" }); }
@@ -47,14 +47,10 @@ Deno.serve(async (req) => {
     subject: "Annulation de votre commande ARCA n°" + o.id,
     htmlContent: buildHtml(o, reason), textContent: buildText(o, reason),
   };
-  const resp = await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: { "accept": "application/json", "api-key": BREVO_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify(clientPayload),
-  });
+  const resp = await envoyerParMailer(clientPayload, "annulation_client");
   if (!resp.ok) {
-    console.error("[send-cancellation] Brevo client error:", resp.status, (await resp.text()).substring(0, 300));
-    return json(502, { error: "Brevo HTTP " + resp.status });
+    console.error("[send-cancellation] envoi client KO:", resp.status, (await resp.text()).substring(0, 300));
+    return json(502, { error: "Envoi HTTP " + resp.status });
   }
 
   const TO_INTERNAL = (arcaEnv("ORDER_EMAIL_TO") || "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -66,12 +62,8 @@ Deno.serve(async (req) => {
       subject: "✗ ANNULÉE · Commande ARCA #" + o.id + " · " + (o.nom || ""),
       htmlContent: buildInternalHtml(o, reason), textContent: buildInternalText(o, reason),
     };
-    const r2 = await fetch("https://api.brevo.com/v3/smtp/email", {
-      method: "POST",
-      headers: { "accept": "application/json", "api-key": BREVO_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify(internalPayload),
-    });
-    if (!r2.ok) console.error("[send-cancellation] Brevo interne error:", r2.status, (await r2.text()).substring(0, 300));
+    const r2 = await envoyerParMailer(internalPayload, "annulation_interne");
+    if (!r2.ok) console.error("[send-cancellation] envoi interne KO:", r2.status, (await r2.text()).substring(0, 300));
   }
 
   return json(200, { success: true });

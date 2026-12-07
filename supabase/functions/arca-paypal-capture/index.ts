@@ -6,6 +6,7 @@
 
 import { arcaEnv } from "../_shared/env.ts";
 import { supaEnv } from "../_shared/supa.ts";
+import { envoyerParMailer, mailerConfigure } from "../_shared/arca-mail.ts";
 
 function esc(s: any) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 function siteBase() { return arcaEnv("SITE_BASE") || "https://arca-revue.com"; }
@@ -24,10 +25,9 @@ a{color:#c8a060;text-decoration:none;font-weight:bold}</style>
 function htmlError(status: number, msg: string): Response { return htmlMessage("Erreur paiement", msg, status); }
 
 async function notifyOrderPaid(order: any, paypalOrderId: string, amount: any) {
-  const BREVO_KEY = arcaEnv("BREVO_API_KEY");
   const TO_RAW = (arcaEnv("ORDER_EMAIL_TO") || "").split(",").map((s) => s.trim()).filter(Boolean);
   const FROM_EMAIL = arcaEnv("ORDER_EMAIL_FROM");
-  if (!BREVO_KEY || !TO_RAW.length || !FROM_EMAIL || !order) return;
+  if (!mailerConfigure() || !TO_RAW.length || !FROM_EMAIL || !order) return;
   const subject = `✅ PAYÉ · Commande ARCA #${order.id} · ${amount} € · ${order.nom || ""} (PayPal)`;
   const html = `<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;background:#f5f5f5;padding:20px">
 <div style="max-width:560px;margin:0 auto;background:#fff;border-radius:6px;border-top:4px solid #2a7a2a;padding:22px">
@@ -38,11 +38,8 @@ async function notifyOrderPaid(order: any, paypalOrderId: string, amount: any) {
   <p style="margin:0 0 6px"><strong>Livraison</strong> : ${esc(order.livraison || "")}</p>
   <p style="margin:14px 0 0;font-size:11px;font-family:'Courier New',monospace;color:#888">PayPal Order ID : ${esc(paypalOrderId)}</p>
 </div></body></html>`;
-  await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: { "accept": "application/json", "api-key": BREVO_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify({ sender: { name: "ARCA Commandes", email: FROM_EMAIL }, to: TO_RAW.map((e) => ({ email: e })), subject, htmlContent: html }),
-  }).catch((e) => console.error("[paypal-capture notifyOrderPaid] Brevo error:", e.message));
+  const r = await envoyerParMailer({ sender: { name: "ARCA Commandes", email: FROM_EMAIL }, to: TO_RAW.map((e) => ({ email: e })), subject, htmlContent: html }, "paiement_recu");
+  if (!r.ok) console.error("[paypal-capture notifyOrderPaid] envoi KO:", r.status, await r.text());
 }
 
 Deno.serve(async (req) => {

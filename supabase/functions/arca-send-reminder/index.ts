@@ -7,6 +7,7 @@ import { requireAdmin } from "../_shared/auth.ts";
 import { arcaEnv } from "../_shared/env.ts";
 import { supaEnv } from "../_shared/supa.ts";
 import { createStripePaymentLink, createPaypalOrder } from "../_shared/payments.ts";
+import { envoyerParMailer, mailerConfigure } from "../_shared/arca-mail.ts";
 
 Deno.serve(async (req) => {
   const pre = preflight(req);
@@ -17,10 +18,9 @@ Deno.serve(async (req) => {
   if (unauth) return unauth;
 
   const { url: SUPABASE_URL, key: SUPABASE_KEY } = supaEnv();
-  const BREVO_KEY = arcaEnv("BREVO_API_KEY");
   const FROM_EMAIL = arcaEnv("ORDER_EMAIL_FROM");
   if (!SUPABASE_URL || !SUPABASE_KEY) return json(500, { error: "SUPABASE_* manquants" });
-  if (!BREVO_KEY) return json(500, { error: "BREVO_API_KEY manquant" });
+  if (!mailerConfigure()) return json(500, { error: "MAILER_ENVOI_CLE manquante" });
   if (!FROM_EMAIL) return json(500, { error: "ORDER_EMAIL_FROM manquant" });
 
   let body: any;
@@ -75,15 +75,11 @@ Deno.serve(async (req) => {
     htmlContent: html, textContent: text,
     replyTo: { email: "antoine@arca-librairie.com", name: "Antoine de Lophem" },
   };
-  const brevoResp = await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: { "accept": "application/json", "api-key": BREVO_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  if (!brevoResp.ok) {
-    const err = await brevoResp.text();
-    console.error("[reminder] Brevo KO:", brevoResp.status, err);
-    return json(502, { error: "Brevo HTTP " + brevoResp.status, detail: err.substring(0, 200) });
+  const envoi = await envoyerParMailer(payload, "rappel_paiement");
+  if (!envoi.ok) {
+    const err = await envoi.text();
+    console.error("[reminder] envoi KO:", envoi.status, err);
+    return json(502, { error: "Envoi HTTP " + envoi.status, detail: err.substring(0, 200) });
   }
 
   try {

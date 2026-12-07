@@ -1,6 +1,6 @@
 // Edge Function — arca-order-submit (ex netlify/functions/submission-created.js).
 // KEYSTONE : toutes les voies de commande (form virement, Stripe finalize, PayPal capture)
-// convergent ici. Vérifie PayPal côté serveur (anti-forge), envoie 2 mails Brevo (interne +
+// convergent ici. Vérifie PayPal côté serveur (anti-forge), envoie 2 mails par Mailer (interne +
 // client), génère les liens de paiement si non payé, persiste dans arca_orders.
 //
 // POST { form_name:"commande-arca", data:{…}, _order_id?, _no_persist? }
@@ -11,6 +11,7 @@ import { supaEnv } from "../_shared/supa.ts";
 import { isAdmin } from "../_shared/auth.ts";
 import { corsHeaders, preflight } from "../_shared/cors.ts";
 import { createStripePaymentLink, createPaypalOrder } from "../_shared/payments.ts";
+import { envoyerParMailer, mailerConfigure } from "../_shared/arca-mail.ts";
 
 const PROMO_DEADLINE = new Date("2026-05-25T22:00:00Z");
 function getN8Price() { return new Date() < PROMO_DEADLINE ? 15 : 20; }
@@ -38,7 +39,6 @@ Deno.serve(async (req) => {
 async function handle(req: Request): Promise<Response> {
   try {
     const body: any = await req.json();
-    const apiKey = arcaEnv("BREVO_API_KEY");
     const toRaw = (arcaEnv("ORDER_EMAIL_TO") || "").split(",").map((s) => s.trim()).filter(Boolean);
     const fromEmail = arcaEnv("ORDER_EMAIL_FROM") || "";
     const { url: SUPABASE_URL, key: SUPABASE_KEY } = supaEnv();
@@ -119,8 +119,8 @@ async function handle(req: Request): Promise<Response> {
     const subjectPrefix = isPaid ? "✓ PAYÉ" : "⏳ À traiter";
     const subject = `${subjectPrefix} · Commande ARCA · ${totalEUR} · ${d.nom || "Sans nom"}`;
 
-    if (!apiKey || !toRaw.length || !fromEmail) {
-      console.error("Configuration manquante: BREVO_API_KEY, ORDER_EMAIL_TO ou ORDER_EMAIL_FROM");
+    if (!mailerConfigure() || !toRaw.length || !fromEmail) {
+      console.error("Configuration manquante: MAILER_ENVOI_CLE, ORDER_EMAIL_TO ou ORDER_EMAIL_FROM");
       return new Response("Missing env vars", { status: 500 });
     }
 
@@ -139,12 +139,8 @@ async function handle(req: Request): Promise<Response> {
     };
     if (clientEmailValid) payload.replyTo = { email: d.email, name: d.nom || "" };
 
-    const resp = await fetch("https://api.brevo.com/v3/smtp/email", {
-      method: "POST",
-      headers: { "accept": "application/json", "api-key": apiKey, "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    if (!resp.ok) console.error("Brevo error (interne ARCA):", resp.status, await resp.text());
+    const resp = await envoyerParMailer(payload, "commande_interne");
+    if (!resp.ok) console.error("Envoi KO (interne ARCA):", resp.status, await resp.text());
 
     // ─── Liens de paiement en ligne (Stripe + PayPal) si non payé ───
     const payLinks: any = { stripeUrl: null, paypalUrl: null };
@@ -175,12 +171,8 @@ async function handle(req: Request): Promise<Response> {
           htmlContent: clientHtml,
           textContent: clientText,
         };
-        const clientResp = await fetch("https://api.brevo.com/v3/smtp/email", {
-          method: "POST",
-          headers: { "accept": "application/json", "api-key": apiKey, "Content-Type": "application/json" },
-          body: JSON.stringify(clientPayload),
-        });
-        if (!clientResp.ok) console.error("Brevo error (client):", clientResp.status, await clientResp.text());
+        const clientResp = await envoyerParMailer(clientPayload, "commande_client");
+        if (!clientResp.ok) console.error("Envoi KO (client):", clientResp.status, await clientResp.text());
       } catch (e) {
         console.error("Erreur envoi mail client:", (e as Error).message);
       }

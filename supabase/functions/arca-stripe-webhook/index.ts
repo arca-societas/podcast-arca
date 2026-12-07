@@ -7,6 +7,7 @@
 
 import { arcaEnv } from "../_shared/env.ts";
 import { supaEnv } from "../_shared/supa.ts";
+import { envoyerParMailer, mailerConfigure } from "../_shared/arca-mail.ts";
 
 function esc(s: any) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
@@ -35,10 +36,9 @@ function timingSafeEqualHex(a: string, b: string): boolean {
 }
 
 async function notifyOrderPaid(order: any, session: any) {
-  const BREVO_KEY = arcaEnv("BREVO_API_KEY");
   const TO_RAW = (arcaEnv("ORDER_EMAIL_TO") || "").split(",").map((s) => s.trim()).filter(Boolean);
   const FROM_EMAIL = arcaEnv("ORDER_EMAIL_FROM");
-  if (!BREVO_KEY || !TO_RAW.length || !FROM_EMAIL || !order) return;
+  if (!mailerConfigure() || !TO_RAW.length || !FROM_EMAIL || !order) return;
   const amount = ((session.amount_total || 0) / 100).toFixed(2);
   const subject = `✅ PAYÉ · Commande ARCA #${order.id} · ${amount} € · ${order.nom || ""}`;
   const html = `<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;background:#f5f5f5;padding:20px">
@@ -50,11 +50,8 @@ async function notifyOrderPaid(order: any, session: any) {
   <p style="margin:0 0 6px"><strong>Livraison</strong> : ${esc(order.livraison || "")}</p>
   <p style="margin:14px 0 0;font-size:11px;font-family:'Courier New',monospace;color:#888">Session : ${esc(session.id)}</p>
 </div></body></html>`;
-  await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: { "accept": "application/json", "api-key": BREVO_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify({ sender: { name: "ARCA Commandes", email: FROM_EMAIL }, to: TO_RAW.map((e) => ({ email: e })), subject, htmlContent: html }),
-  }).catch((e) => console.error("[notifyOrderPaid] Brevo error:", e.message));
+  const r = await envoyerParMailer({ sender: { name: "ARCA Commandes", email: FROM_EMAIL }, to: TO_RAW.map((e) => ({ email: e })), subject, htmlContent: html }, "paiement_recu");
+  if (!r.ok) console.error("[notifyOrderPaid] envoi KO:", r.status, await r.text());
 }
 
 async function markOrderPaid(orderId: any, session: any) {
@@ -77,10 +74,9 @@ async function markOrderPaid(orderId: any, session: any) {
 }
 
 async function notifyExternalStripePayment(session: any) {
-  const BREVO_KEY = arcaEnv("BREVO_API_KEY");
   const TO_RAW = (arcaEnv("EXTERNAL_PAYMENT_TO") || arcaEnv("ORDER_EMAIL_TO") || "").split(",").map((s) => s.trim()).filter(Boolean);
   const FROM_EMAIL = arcaEnv("ORDER_EMAIL_FROM");
-  if (!BREVO_KEY || !TO_RAW.length || !FROM_EMAIL) { console.warn("[Stripe webhook external] Brevo non configuré"); return; }
+  if (!mailerConfigure() || !TO_RAW.length || !FROM_EMAIL) { console.warn("[Stripe webhook external] envoi non configuré"); return; }
   const amount = ((session.amount_total || 0) / 100).toFixed(2);
   const currency = (session.currency || "eur").toUpperCase();
   const email = (session.customer_details && session.customer_details.email) || "—";
@@ -105,12 +101,8 @@ async function notifyExternalStripePayment(session: any) {
   const text = `PAIEMENT STRIPE HORS TUNNEL ARCA\n\nMontant: ${amount} ${currency}\nClient: ${name}\nEmail: ${email}\nSession: ${session.id}\n\nSi ce paiement correspond à une commande, crée-la manuellement dans l'admin et marque-la « payée ».`;
   const payload: any = { sender: { name: "ARCA Commandes", email: FROM_EMAIL }, to: TO_RAW.map((e) => ({ email: e })), subject, htmlContent: html, textContent: text };
   if (email && email !== "—") payload.replyTo = { email, name: name === "—" ? "" : name };
-  const resp = await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: { "accept": "application/json", "api-key": BREVO_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  if (!resp.ok) console.error("[Stripe webhook external] Brevo KO:", resp.status, (await resp.text()).substring(0, 200));
+  const resp = await envoyerParMailer(payload, "paiement_hors_tunnel");
+  if (!resp.ok) console.error("[Stripe webhook external] envoi KO:", resp.status, (await resp.text()).substring(0, 200));
   else console.log("[Stripe webhook external] Notification envoyée pour", session.id);
 }
 

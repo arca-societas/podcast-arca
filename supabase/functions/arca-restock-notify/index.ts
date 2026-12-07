@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
     to: [{ email: e }],
     replyTo: { email: "antoine@arca-librairie.com", name: "ARCA" },
     subject, htmlContent, textContent,
-  })));
+  }, "reassort_disponible")));
   const sent = results.filter((r) => r.status === "fulfilled").length;
   const failed = results.length - sent;
 

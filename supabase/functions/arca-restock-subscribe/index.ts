@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
       ),
       textContent: "Bonjour,\n\nNous avons bien noté votre demande concernant " + arcaTitle(num)
         + ", actuellement épuisé. Dès qu'il sera de nouveau disponible, nous vous préviendrons par e-mail.\n\nL'équipe ARCA",
-    });
+    }, "reassort_demande");
   } catch (e) { console.error("[restock] mail visiteur échec:", (e as Error).message); }
 
   // Notification interne (seulement vraie nouvelle inscription)
@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
             + "<p style=\"color:#777;font-size:13px\">Retrouvez tous les inscrits en attente dans l'admin (module Stock → Alertes réassort).</p>",
           ),
           textContent: "Nouvelle alerte réassort.\nOuvrage : " + arcaShort(num) + "\nE-mail : " + email,
-        });
+        }, "reassort_interne");
       } catch (e) { console.error("[restock] mail interne échec:", (e as Error).message); }
     }
   }
