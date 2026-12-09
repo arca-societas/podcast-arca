@@ -72,6 +72,9 @@ def is_bot_gate(err):
     return any(m in err for m in BOT_GATE_MARKERS)
 NOT_YET_PUBLIC = ("video unavailable", "vidéo non disponible", "private video", "vidéo privée",
                   "live event will begin", "premieres in", "premiere will begin")
+# Supprimée par la chaîne mais encore listée (flux RSS ou playlist en retard) : rien à importer,
+# ce n'est pas un échec. Sans cela, chaque passage la réessayait et finissait en erreur (09/12).
+SUPPRIMEE = ("removed by the uploader", "supprimée par l'utilisateur", "supprimée par l’utilisateur")
 FAILURES = []              # (video_id, raison) — fait échouer le run à la fin
 PLAYLIST_FAILURES = []     # (liste, raison) — passée et notée ; fait échouer le run à la fin
 
@@ -367,6 +370,9 @@ def process_video(video_id, pl_title, pl_slug, pl_meta):
             time.sleep(10)
         if res.returncode != 0:
             err = (res.stderr or "").strip()
+            if any(m in err.lower() for m in SUPPRIMEE):
+                print(f"  …  supprimée sur YouTube — ignorée")
+                return None
             if any(m in err.lower() for m in NOT_YET_PUBLIC):
                 # Privée, programmée ou direct à venir mais déjà listée dans la playlist :
                 # rien d'anormal, elle sera reprise au passage où elle deviendra publique.
