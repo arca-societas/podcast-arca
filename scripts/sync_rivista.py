@@ -51,6 +51,8 @@ MIN_DURATION   = int(os.environ.get("MIN_DURATION", "181"))
 MAX_PER_RUN    = int(os.environ.get("MAX_PER_RUN", "8"))
 AUDIO_BITRATE  = os.environ.get("AUDIO_BITRATE", "64k")
 JS_RUNTIME     = os.environ.get("YT_JS_RUNTIME", "node")
+# Vidéo française sous-titrée en italien (« (sub ITA) ») : marqueur .skip, jamais un podcast.
+HORS_PODCAST   = re.compile(r"[(\[]\s*sub\.?\s*ita\s*[)\]]|sottotitolat", re.I)
 
 VIDEO_ID = re.compile(r"[A-Za-z0-9_-]{11}")
 
@@ -252,6 +254,13 @@ def process(video_id, workdir):
     if live in ("is_upcoming", "is_live", "post_live"):
         log(f"  … {video_id} : direct en cours ou à venir ({live}) — retenté au prochain passage")
         return []
+    if HORS_PODCAST.search(meta.get("title") or ""):
+        # Vidéo française sous-titrée en italien : sur la chaîne, pas dans les podcasts
+        # (Antoine, 10/12/2026 ; même règle que podl_hors_podcast d'arca-rivista).
+        log(f"  ⏭ {video_id} : vidéo française sous-titrée (sub ITA) — pas un podcast")
+        marker = Path(workdir) / f"{video_id}.skip"
+        marker.write_text(f"{meta.get('title') or ''}\n", encoding="utf-8")
+        return [marker]
     duration = int(meta.get("duration") or 0)
     if duration and duration < MIN_DURATION and is_short(video_id):
         log(f"  ⏭ {video_id} : Short ({duration} s) — écarté")
