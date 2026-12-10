@@ -28,7 +28,7 @@ Format orphans.json :
      "subject":        "entretiens" }]
 """
 
-import os, sys, json, subprocess, tempfile, time, re, shutil
+import os, sys, json, subprocess, tempfile, time, re, shutil, unicodedata
 import xml.etree.ElementTree as ET
 import urllib.request
 from datetime import datetime, timezone
@@ -468,18 +468,35 @@ def stable_thumb(video_id, meta=None):
 
 AUTHOR_NAMES = {}   # clé auteur -> nom affiché, rempli depuis config.json
 
+def _sans_accents(texte):
+    """Minuscules sans accents : « Rémy » et « Remy » se reconnaissent."""
+    return "".join(c for c in unicodedata.normalize("NFKD", texte or "") if not unicodedata.combining(c)).lower()
+
+def _nommes(meta, field):
+    """Auteurs de config.json nommés dans ce champ de la vidéo."""
+    text = _sans_accents(meta.get(field))
+    return [k for k, name in AUTHOR_NAMES.items() if name and _sans_accents(name) in text]
+
 def detect_authors(meta, pl_meta):
     """
     Auteurs cités nommément dans le titre (puis la description) parmi ceux de
     config.json ; à défaut, les auteurs par défaut de la playlist.
     Évite les épisodes « sans auteur » dans les playlists à intervenants multiples.
+
+    Playlist marquée "authors_only" dans playlist_metadata (série d'un seul auteur) :
+    ses auteurs, plus ceux nommés dans le titre ; la description n'est pas lue.
+    Elle cite souvent d'autres personnes (rencontre annoncée, traducteur d'un texte,
+    cours associé) : le 10/12/2026, les épisodes de « L'Odyssée décryptée » de Rémy
+    Dechambre partaient chez Stéphane Feye, Caroline Thuysbaert et Hans van Kasteel.
     """
+    declares = list(pl_meta.get("authors", []))
+    if pl_meta.get("authors_only") and declares:
+        return declares + [k for k in _nommes(meta, "title") if k not in declares]
     for field in ("title", "description"):
-        text = (meta.get(field) or "").lower()
-        found = [k for k, name in AUTHOR_NAMES.items() if name and name.lower() in text]
+        found = _nommes(meta, field)
         if found:
             return found
-    return list(pl_meta.get("authors", []))
+    return declares
 
 # ──────────────────── Main ───────────────────────────
 
